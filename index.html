@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBOSE - Meghalaya Board of School Education</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    <style>
+        /* Dark mode support */
+        .dark {
+            color-scheme: dark;
+        }
+        
+        /* Anti-cheat overlay */
+        .anti-cheat-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 9999;
+            display: none;
+        }
+        
+        /* Fullscreen mode for tests */
+        .test-mode {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .dark .test-mode {
+            background: #1f2937;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        .dark ::-webkit-scrollbar-track {
+            background: #374151;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #5D5CDE;
+            border-radius: 4px;
+        }
+        
+        /* Animation classes */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        /* Hide elements */
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Input focus styles */
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            ring: 2px;
+            ring-color: #5D5CDE;
+        }
+        
+        /* Custom modal styles */
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.75);
+        }
+        
+        /* File drop zone */
+        .drop-zone {
+            border: 2px dashed #5D5CDE;
+            transition: all 0.3s ease;
+        }
+        
+        .drop-zone.dragover {
+            border-color: #4338ca;
+            background-color: rgba(93, 92, 222, 0.1);
+        }
+        
+        /* Progress bar */
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-white dark:bg-gray-900 text-gray-900 dark:text-white min-h-screen">
+    
+    <!-- Anti-cheat Warning Overlay -->
+    <div id="antiCheatOverlay" class="anti-cheat-overlay">
+        <div class="flex items-center justify-center h-full">
+            <div class="bg-red-600 text-white p-8 rounded-lg text-center max-w-md mx-4">
+                <i class="fas fa-exclamation-triangle text-6xl mb-4"></i>
+                <h2 class="text-2xl font-bold mb-4">⚠️ CHEATING DETECTED!</h2>
+                <p class="mb-4">You attempted to leave the test environment. This violation has been recorded.</p>
+                <p class="mb-6 text-yellow-300">Warning <span id="warningCount">1</span>/3 - Multiple violations will result in a 24-hour ban.</p>
+                <button onclick="returnToTest()" class="bg-white text-red-600 px-6 py-2 rounded font-bold hover:bg-gray-100 transition-colors">
+                    Return to Test
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app" class="min-h-screen">
+        
+        <!-- Header -->
+        <header class="bg-[#5D5CDE] text-white shadow-lg">
+            <div class="container mx-auto px-4 py-4">
+                <div class="flex items-center justify-between flex-wrap">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-graduation-cap text-3xl"></i>
+                        <div>
+                            <h1 class="text-xl md:text-2xl font-bold">MBOSE</h1>
+                            <p class="text-sm opacity-90">Meghalaya Board of School Education</p>
+                        </div>
+                    </div>
+                    <div id="userInfo" class="hidden items-center space-x-4 mt-2 md:mt-0">
+                        <span id="userName" class="font-medium"></span>
+                        <span id="userRole" class="text-xs bg-white bg-opacity-20 px-2 py-1 rounded"></span>
+                        <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded text-sm transition-colors">
+                            <i class="fas fa-sign-out-alt mr-1"></i> Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Login/Register Page -->
+        <div id="authPage" class="container mx-auto px-4 py-8">
+            <div class="max-w-md mx-auto">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <div class="text-center mb-6">
+                        <i class="fas fa-graduation-cap text-6xl text-[#5D5CDE] mb-4"></i>
+                        <h2 class="text-2xl font-bold">Welcome to MBOSE</h2>
+                        <p class="text-gray-600 dark:text-gray-400">Classes 6-12 Education Portal</p>
+                    </div>
+
+                    <!-- Login/Register Toggle -->
+                    <div class="flex bg-gray-200 dark:bg-gray-700 rounded-lg p-1 mb-6">
+                        <button id="loginTab" onclick="showLogin()" class="flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors bg-white dark:bg-gray-800 text-[#5D5CDE] shadow">
+                            Sign In
+                        </button>
+                        <button id="registerTab" onclick="showRegister()" class="flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors text-gray-600 dark:text-gray-400">
+                            Sign Up
+                        </button>
+                    </div>
+
+                    <!-- Login Form -->
+                    <form id="loginForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Email</label>
+                            <input type="email" id="loginEmail" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter your email">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Password</label>
+                            <input type="password" id="loginPassword" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter your password">
+                        </div>
+                        <button type="submit" class="w-full bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white py-3 rounded-lg font-medium transition-colors">
+                            <i class="fas fa-sign-in-alt mr-2"></i>Sign In
+                        </button>
+                    </form>
+
+                    <!-- Register Form -->
+                    <form id="registerForm" class="space-y-4 hidden">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Full Name</label>
+                            <input type="text" id="registerName" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter your full name">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Email</label>
+                            <input type="email" id="registerEmail" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter your email">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Password</label>
+                            <input type="password" id="registerPassword" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Create a password">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Role</label>
+                            <select id="registerRole" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700">
+                                <option value="">Select your role</option>
+                                <option value="student">Student</option>
+                                <option value="teacher">Teacher</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <div id="classSelection" class="hidden">
+                            <label class="block text-sm font-medium mb-2">Class</label>
+                            <select id="registerClass" class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700">
+                                <option value="">Select your class</option>
+                                <option value="6">Class 6</option>
+                                <option value="7">Class 7</option>
+                                <option value="8">Class 8</option>
+                                <option value="9">Class 9</option>
+                                <option value="10">Class 10</option>
+                                <option value="11">Class 11</option>
+                                <option value="12">Class 12</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white py-3 rounded-lg font-medium transition-colors">
+                            <i class="fas fa-user-plus mr-2"></i>Sign Up
+                        </button>
+                    </form>
+
+                    <!-- Demo Accounts Info -->
+                    <div class="mt-6 p-4 bg-blue-50 dark:bg-blue-900 rounded-lg">
+                        <h3 class="font-medium text-blue-900 dark:text-blue-100 mb-2">Demo Accounts:</h3>
+                        <div class="text-sm text-blue-800 dark:text-blue-200 space-y-1">
+                            <p><strong>Admin:</strong> admin@mbose.gov.in / admin123</p>
+                            <p><strong>Teacher:</strong> teacher@mbose.gov.in / teacher123</p>
+                            <p><strong>Student:</strong> student@mbose.gov.in / student123</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard" class="hidden container mx-auto px-4 py-8">
+            
+            <!-- Student Dashboard -->
+            <div id="studentDashboard" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold mb-2">Student Dashboard</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Access your tests and study materials</p>
+                </div>
+
+                <!-- Ban Notice -->
+                <div id="banNotice" class="hidden bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-200 px-4 py-3 rounded mb-6">
+                    <div class="flex items-center">
+                        <i class="fas fa-ban mr-3"></i>
+                        <div>
+                            <strong>Account Temporarily Banned</strong>
+                            <p>You have been banned for 24 hours due to cheating violations. Time remaining: <span id="banTimer"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- MCQ Tests -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold mb-4 flex items-center">
+                            <i class="fas fa-question-circle text-[#5D5CDE] mr-3"></i>
+                            MCQ Tests
+                        </h3>
+                        <div id="availableTests" class="space-y-3">
+                            <p class="text-gray-600 dark:text-gray-400">Loading tests...</p>
+                        </div>
+                    </div>
+
+                    <!-- Sample Papers -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold mb-4 flex items-center">
+                            <i class="fas fa-file-pdf text-[#5D5CDE] mr-3"></i>
+                            Sample Papers
+                        </h3>
+                        <div id="availablePapers" class="space-y-3">
+                            <p class="text-gray-600 dark:text-gray-400">Loading papers...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Test Results -->
+                <div class="mt-6 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-chart-line text-[#5D5CDE] mr-3"></i>
+                        Your Test Results
+                    </h3>
+                    <div id="testResults" class="space-y-3">
+                        <p class="text-gray-600 dark:text-gray-400">No test results yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Teacher Dashboard -->
+            <div id="teacherDashboard" class="hidden">
+                <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold mb-2">Teacher Dashboard</h2>
+                        <p class="text-gray-600 dark:text-gray-400">Create and manage tests and materials</p>
+                    </div>
+                    <div class="mt-4 md:mt-0 space-x-3">
+                        <button onclick="showCreateMCQ()" class="bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-plus mr-2"></i>Create MCQ
+                        </button>
+                        <button onclick="showUploadPaper()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-upload mr-2"></i>Upload Paper
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- My MCQs -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">My MCQ Tests</h3>
+                        <div id="teacherMCQs" class="space-y-3">
+                            <p class="text-gray-600 dark:text-gray-400">No MCQs created yet</p>
+                        </div>
+                    </div>
+
+                    <!-- My Papers -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">My Sample Papers</h3>
+                        <div id="teacherPapers" class="space-y-3">
+                            <p class="text-gray-600 dark:text-gray-400">No papers uploaded yet</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Test Analytics -->
+                <div class="mt-6 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold mb-4">Test Analytics</h3>
+                    <div id="teacherAnalytics" class="grid md:grid-cols-3 gap-4">
+                        <div class="bg-blue-50 dark:bg-blue-900 p-4 rounded-lg">
+                            <h4 class="font-bold text-blue-900 dark:text-blue-100">Total Tests</h4>
+                            <p class="text-2xl font-bold text-blue-600 dark:text-blue-400" id="totalTests">0</p>
+                        </div>
+                        <div class="bg-green-50 dark:bg-green-900 p-4 rounded-lg">
+                            <h4 class="font-bold text-green-900 dark:text-green-100">Total Attempts</h4>
+                            <p class="text-2xl font-bold text-green-600 dark:text-green-400" id="totalAttempts">0</p>
+                        </div>
+                        <div class="bg-purple-50 dark:bg-purple-900 p-4 rounded-lg">
+                            <h4 class="font-bold text-purple-900 dark:text-purple-100">Avg Score</h4>
+                            <p class="text-2xl font-bold text-purple-600 dark:text-purple-400" id="avgScore">0%</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="adminDashboard" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-3xl font-bold mb-2">Admin Dashboard</h2>
+                    <p class="text-gray-600 dark:text-gray-400">System overview and management</p>
+                </div>
+
+                <!-- System Stats -->
+                <div class="grid md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                        <h3 class="font-bold text-gray-600 dark:text-gray-400">Total Users</h3>
+                        <p class="text-2xl font-bold text-[#5D5CDE]" id="totalUsers">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                        <h3 class="font-bold text-gray-600 dark:text-gray-400">Total Tests</h3>
+                        <p class="text-2xl font-bold text-green-600" id="adminTotalTests">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                        <h3 class="font-bold text-gray-600 dark:text-gray-400">Test Attempts</h3>
+                        <p class="text-2xl font-bold text-blue-600" id="adminTotalAttempts">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                        <h3 class="font-bold text-gray-600 dark:text-gray-400">Banned Users</h3>
+                        <p class="text-2xl font-bold text-red-600" id="bannedUsers">0</p>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- User Management -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">User Management</h3>
+                        <div id="userList" class="space-y-3 max-h-96 overflow-y-auto">
+                            <p class="text-gray-600 dark:text-gray-400">Loading users...</p>
+                        </div>
+                    </div>
+
+                    <!-- System Logs -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">Recent Activity</h3>
+                        <div id="systemLogs" class="space-y-3 max-h-96 overflow-y-auto">
+                            <p class="text-gray-600 dark:text-gray-400">No recent activity</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- All Content Management -->
+                <div class="mt-6 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold mb-4">Content Management</h3>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-bold mb-3">All MCQ Tests</h4>
+                            <div id="allMCQs" class="space-y-2 max-h-64 overflow-y-auto">
+                                <p class="text-gray-600 dark:text-gray-400">No tests available</p>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-bold mb-3">All Sample Papers</h4>
+                            <div id="allPapers" class="space-y-2 max-h-64 overflow-y-auto">
+                                <p class="text-gray-600 dark:text-gray-400">No papers available</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Taking Interface -->
+        <div id="testInterface" class="hidden">
+            <div class="bg-white dark:bg-gray-800 p-6 shadow-lg">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 id="testTitle" class="text-2xl font-bold"></h2>
+                        <p id="testInfo" class="text-gray-600 dark:text-gray-400"></p>
+                    </div>
+                    <div class="text-right">
+                        <div id="timeRemaining" class="text-2xl font-bold text-red-600"></div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Time Remaining</p>
+                    </div>
+                </div>
+                
+                <div id="questionContainer" class="bg-gray-50 dark:bg-gray-700 rounded-lg p-6">
+                    <!-- Questions will be loaded here -->
+                </div>
+                
+                <div class="mt-6 flex justify-between">
+                    <button id="prevQuestion" onclick="previousQuestion()" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-arrow-left mr-2"></i>Previous
+                    </button>
+                    <div class="flex space-x-3">
+                        <button onclick="submitTest()" class="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-check mr-2"></i>Submit Test
+                        </button>
+                    </div>
+                    <button id="nextQuestion" onclick="nextQuestion()" class="bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white px-6 py-2 rounded-lg transition-colors">
+                        Next<i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+
+                <!-- Question Navigation -->
+                <div class="mt-6 p-4 bg-gray-100 dark:bg-gray-600 rounded-lg">
+                    <h3 class="font-bold mb-3">Question Navigation</h3>
+                    <div id="questionNav" class="grid grid-cols-5 md:grid-cols-10 gap-2">
+                        <!-- Question numbers will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Results Interface -->
+        <div id="resultsInterface" class="hidden container mx-auto px-4 py-8">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                    <div class="text-center mb-6">
+                        <i class="fas fa-trophy text-6xl text-yellow-500 mb-4"></i>
+                        <h2 class="text-3xl font-bold mb-2">Test Completed!</h2>
+                        <div id="scoreDisplay" class="text-2xl font-bold text-[#5D5CDE]"></div>
+                    </div>
+
+                    <div id="detailedResults" class="space-y-4">
+                        <!-- Detailed results will be shown here -->
+                    </div>
+
+                    <div class="mt-6 text-center">
+                        <button onclick="returnToDashboard()" class="bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white px-6 py-3 rounded-lg transition-colors">
+                            <i class="fas fa-home mr-2"></i>Return to Dashboard
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    
+    <!-- Create MCQ Modal -->
+    <div id="createMCQModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full max-h-screen overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Create MCQ Test</h3>
+                    <button onclick="closeCreateMCQ()" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <form id="createMCQForm" class="space-y-4">
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Test Title</label>
+                            <input type="text" id="mcqTitle" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter test title">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Subject</label>
+                            <input type="text" id="mcqSubject" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter subject">
+                        </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Class</label>
+                            <select id="mcqClass" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700">
+                                <option value="">Select class</option>
+                                <option value="6">Class 6</option>
+                                <option value="7">Class 7</option>
+                                <option value="8">Class 8</option>
+                                <option value="9">Class 9</option>
+                                <option value="10">Class 10</option>
+                                <option value="11">Class 11</option>
+                                <option value="12">Class 12</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Duration (minutes)</label>
+                            <input type="number" id="mcqDuration" required min="5" max="180" class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="30">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Total Marks</label>
+                            <input type="number" id="mcqMarks" required min="1" class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="10">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Instructions</label>
+                        <textarea id="mcqInstructions" rows="3" class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter test instructions..."></textarea>
+                    </div>
+
+                    <!-- Questions Section -->
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="text-lg font-bold">Questions</h4>
+                            <button type="button" onclick="addQuestion()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition-colors">
+                                <i class="fas fa-plus mr-2"></i>Add Question
+                            </button>
+                        </div>
+                        <div id="questionsContainer" class="space-y-4">
+                            <!-- Questions will be added here -->
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end space-x-3 pt-6 border-t">
+                        <button type="button" onclick="closeCreateMCQ()" class="px-6 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                            Cancel
+                        </button>
+                        <button type="submit" class="bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white px-6 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-save mr-2"></i>Create Test
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Paper Modal -->
+    <div id="uploadPaperModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Upload Sample Paper</h3>
+                    <button onclick="closeUploadPaper()" class="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <form id="uploadPaperForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Paper Title</label>
+                        <input type="text" id="paperTitle" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter paper title">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Subject</label>
+                        <input type="text" id="paperSubject" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Enter subject">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Class</label>
+                        <select id="paperClass" required class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700">
+                            <option value="">Select class</option>
+                            <option value="10">Class 10</option>
+                            <option value="12">Class 12</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Year</label>
+                        <input type="number" id="paperYear" required min="2020" max="2030" class="w-full px-4 py-3 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="2024">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Upload File</label>
+                        <div class="drop-zone border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center">
+                            <input type="file" id="paperFile" accept=".pdf,.doc,.docx" class="hidden" onchange="handleFileSelect(event)">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                            <p class="text-gray-600 dark:text-gray-400 mb-2">Click to upload or drag and drop</p>
+                            <p class="text-sm text-gray-500">PDF, DOC, DOCX files only</p>
+                            <button type="button" onclick="document.getElementById('paperFile').click()" class="mt-4 bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white px-4 py-2 rounded-lg transition-colors">
+                                Choose File
+                            </button>
+                            <div id="selectedFile" class="hidden mt-4 p-3 bg-green-50 dark:bg-green-900 rounded-lg">
+                                <i class="fas fa-file-alt text-green-600 mr-2"></i>
+                                <span id="fileName" class="text-green-800 dark:text-green-200"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end space-x-3 pt-6 border-t">
+                        <button type="button" onclick="closeUploadPaper()" class="px-6 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                            Cancel
+                        </button>
+                        <button type="submit" class="bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white px-6 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-upload mr-2"></i>Upload Paper
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert Modal -->
+    <div id="alertModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full">
+            <div class="p-6">
+                <div class="flex items-center mb-4">
+                    <i id="alertIcon" class="fas fa-info-circle text-2xl text-blue-500 mr-3"></i>
+                    <h3 id="alertTitle" class="text-xl font-bold">Information</h3>
+                </div>
+                <p id="alertMessage" class="text-gray-600 dark:text-gray-400 mb-6"></p>
+                <div class="flex justify-end">
+                    <button onclick="closeAlert()" class="bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white px-6 py-2 rounded-lg transition-colors">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full">
+            <div class="p-6">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-question-circle text-2xl text-yellow-500 mr-3"></i>
+                    <h3 class="text-xl font-bold">Confirmation</h3>
+                </div>
+                <p id="confirmMessage" class="text-gray-600 dark:text-gray-400 mb-6"></p>
+                <div class="flex justify-end space-x-3">
+                    <button onclick="closeConfirm(false)" class="px-6 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                        Cancel
+                    </button>
+                    <button onclick="closeConfirm(true)" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg transition-colors">
+                        Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentUser = null;
+        let currentTest = null;
+        let currentQuestion = 0;
+        let userAnswers = {};
+        let testTimer = null;
+        let testStartTime = null;
+        let questionCount = 0;
+        let antiCheatViolations = 0;
+        let isInTestMode = false;
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setupDarkMode();
+            setupAntiCheat();
+            setupEventListeners();
+        });
+
+        // Dark mode setup
+        function setupDarkMode() {
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+                if (event.matches) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            });
+        }
+
+        // Initialize app
+        function initializeApp() {
+            // Initialize default data if not exists
+            if (!localStorage.getItem('mbose_users')) {
+                const defaultUsers = [
+                    {
+                        id: 'admin1',
+                        name: 'Admin User',
+                        email: 'admin@mbose.gov.in',
+                        password: 'admin123',
+                        role: 'admin'
+                    },
+                    {
+                        id: 'teacher1',
+                        name: 'Teacher User',
+                        email: 'teacher@mbose.gov.in',
+                        password: 'teacher123',
+                        role: 'teacher'
+                    },
+                    {
+                        id: 'student1',
+                        name: 'Student User',
+                        email: 'student@mbose.gov.in',
+                        password: 'student123',
+                        role: 'student',
+                        class: '10'
+                    }
+                ];
+                localStorage.setItem('mbose_users', JSON.stringify(defaultUsers));
+            }
+
+            if (!localStorage.getItem('mbose_mcqs')) {
+                localStorage.setItem('mbose_mcqs', JSON.stringify([]));
+            }
+
+            if (!localStorage.getItem('mbose_papers')) {
+                localStorage.setItem('mbose_papers', JSON.stringify([]));
+            }
+
+            if (!localStorage.getItem('mbose_results')) {
+                localStorage.setItem('mbose_results', JSON.stringify([]));
+            }
+
+            if (!localStorage.getItem('mbose_banned_users')) {
+                localStorage.setItem('mbose_banned_users', JSON.stringify({}));
+            }
+
+            // Check if user is logged in
+            const savedUser = localStorage.getItem('mbose_current_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showDashboard();
+            } else {
+                showAuthPage();
+            }
+        }
+
+        // Event listeners
+        function setupEventListeners() {
+            // Login form
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            
+            // Register form
+            document.getElementById('registerForm').addEventListener('submit', handleRegister);
+            
+            // Role selection change
+            document.getElementById('registerRole').addEventListener('change', function() {
+                const classSelection = document.getElementById('classSelection');
+                if (this.value === 'student') {
+                    classSelection.classList.remove('hidden');
+                    document.getElementById('registerClass').required = true;
+                } else {
+                    classSelection.classList.add('hidden');
+                    document.getElementById('registerClass').required = false;
+                }
+            });
+
+            // MCQ form
+            document.getElementById('createMCQForm').addEventListener('submit', handleCreateMCQ);
+            
+            // Paper upload form
+            document.getElementById('uploadPaperForm').addEventListener('submit', handleUploadPaper);
+
+            // File drag and drop
+            const dropZone = document.querySelector('.drop-zone');
+            if (dropZone) {
+                dropZone.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.classList.add('dragover');
+                });
+
+                dropZone.addEventListener('dragleave', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('dragover');
+                });
+
+                dropZone.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('dragover');
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        document.getElementById('paperFile').files = files;
+                        handleFileSelect({ target: { files: files } });
+                    }
+                });
+            }
+        }
+
+        // Anti-cheat setup
+        function setupAntiCheat() {
+            // Detect when user tries to leave the page during test
+            window.addEventListener('beforeunload', function(e) {
+                if (isInTestMode) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                    showAntiCheatWarning();
+                    return '';
+                }
+            });
+
+            // Detect visibility change (tab switching)
+            document.addEventListener('visibilitychange', function() {
+                if (isInTestMode && document.hidden) {
+                    showAntiCheatWarning();
+                }
+            });
+
+            // Detect focus change
+            window.addEventListener('blur', function() {
+                if (isInTestMode) {
+                    showAntiCheatWarning();
+                }
+            });
+
+            // Disable right-click during test
+            document.addEventListener('contextmenu', function(e) {
+                if (isInTestMode) {
+                    e.preventDefault();
+                }
+            });
+
+            // Disable common keyboard shortcuts during test
+            document.addEventListener('keydown', function(e) {
+                if (isInTestMode) {
+                    // Disable F12, Ctrl+Shift+I, Ctrl+U, etc.
+                    if (e.key === 'F12' || 
+                        (e.ctrlKey && e.shiftKey && e.key === 'I') ||
+                        (e.ctrlKey && e.key === 'u') ||
+                        (e.ctrlKey && e.key === 'U') ||
+                        (e.ctrlKey && e.shiftKey && e.key === 'C') ||
+                        (e.ctrlKey && e.shiftKey && e.key === 'J')) {
+                        e.preventDefault();
+                        showAntiCheatWarning();
+                    }
+                }
+            });
+        }
+
+        // Show anti-cheat warning
+        function showAntiCheatWarning() {
+            antiCheatViolations++;
+            document.getElementById('warningCount').textContent = antiCheatViolations;
+            document.getElementById('antiCheatOverlay').style.display = 'block';
+            
+            if (antiCheatViolations >= 3) {
+                banUser();
+            }
+        }
+
+        // Return to test
+        function returnToTest() {
+            document.getElementById('antiCheatOverlay').style.display = 'none';
+        }
+
+        // Ban user
+        function banUser() {
+            const bannedUsers = JSON.parse(localStorage.getItem('mbose_banned_users') || '{}');
+            const banEndTime = Date.now() + (24 * 60 * 60 * 1000); // 24 hours from now
+            bannedUsers[currentUser.id] = banEndTime;
+            localStorage.setItem('mbose_banned_users', JSON.stringify(bannedUsers));
+            
+            showAlert('You have been banned for 24 hours due to multiple cheating violations.', 'error');
+            endTest();
+        }
+
+        // Check if user is banned
+        function isUserBanned(userId) {
+            const bannedUsers = JSON.parse(localStorage.getItem('mbose_banned_users') || '{}');
+            if (bannedUsers[userId]) {
+                const banEndTime = bannedUsers[userId];
+                if (Date.now() < banEndTime) {
+                    return banEndTime;
+                } else {
+                    // Ban expired, remove from banned list
+                    delete bannedUsers[userId];
+                    localStorage.setItem('mbose_banned_users', JSON.stringify(bannedUsers));
+                }
+            }
+            return false;
+        }
+
+        // Authentication functions
+        function showLogin() {
+            document.getElementById('loginTab').className = 'flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors bg-white dark:bg-gray-800 text-[#5D5CDE] shadow';
+            document.getElementById('registerTab').className = 'flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors text-gray-600 dark:text-gray-400';
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+        }
+
+        function showRegister() {
+            document.getElementById('registerTab').className = 'flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors bg-white dark:bg-gray-800 text-[#5D5CDE] shadow';
+            document.getElementById('loginTab').className = 'flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors text-gray-600 dark:text-gray-400';
+            document.getElementById('registerForm').classList.remove('hidden');
+            document.getElementById('loginForm').classList.add('hidden');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const users = JSON.parse(localStorage.getItem('mbose_users') || '[]');
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                // Check if user is banned
+                const banEndTime = isUserBanned(user.id);
+                if (banEndTime) {
+                    const timeRemaining = banEndTime - Date.now();
+                    const hoursRemaining = Math.ceil(timeRemaining / (1000 * 60 * 60));
+                    showAlert(`You are banned for ${hoursRemaining} more hours due to cheating violations.`, 'error');
+                    return;
+                }
+                
+                currentUser = user;
+                localStorage.setItem('mbose_current_user', JSON.stringify(user));
+                showDashboard();
+                showAlert('Login successful!', 'success');
+            } else {
+                showAlert('Invalid email or password!', 'error');
+                document.getElementById('loginForm').classList.add('shake');
+                setTimeout(() => {
+                    document.getElementById('loginForm').classList.remove('shake');
+                }, 500);
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const role = document.getElementById('registerRole').value;
+            const userClass = document.getElementById('registerClass').value;
+            
+            const users = JSON.parse(localStorage.getItem('mbose_users') || '[]');
+            
+            // Check if email already exists
+            if (users.find(u => u.email === email)) {
+                showAlert('Email already registered!', 'error');
+                return;
+            }
+            
+            const newUser = {
+                id: 'user_' + Date.now(),
+                name: name,
+                email: email,
+                password: password,
+                role: role,
+                class: userClass || null,
+                createdAt: new Date().toISOString()
+            };
+            
+            users.push(newUser);
+            localStorage.setItem('mbose_users', JSON.stringify(users));
+            
+            showAlert('Registration successful! You can now login.', 'success');
+            showLogin();
+            
+            // Clear form
+            document.getElementById('registerForm').reset();
+            document.getElementById('classSelection').classList.add('hidden');
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('mbose_current_user');
+            showAuthPage();
+            showAlert('Logged out successfully!', 'success');
+        }
+
+        // Page navigation functions
+        function showAuthPage() {
+            document.getElementById('authPage').classList.remove('hidden');
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('testInterface').classList.add('hidden');
+            document.getElementById('resultsInterface').classList.add('hidden');
+            document.getElementById('userInfo').classList.add('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('authPage').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('testInterface').classList.add('hidden');
+            document.getElementById('resultsInterface').classList.add('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+            
+            // Update user info
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userRole').textContent = currentUser.role.toUpperCase();
+            
+            // Show appropriate dashboard
+            document.getElementById('studentDashboard').classList.add('hidden');
+            document.getElementById('teacherDashboard').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            
+            if (currentUser.role === 'student') {
+                document.getElementById('studentDashboard').classList.remove('hidden');
+                loadStudentData();
+            } else if (currentUser.role === 'teacher') {
+                document.getElementById('teacherDashboard').classList.remove('hidden');
+                loadTeacherData();
+            } else if (currentUser.role === 'admin') {
+                document.getElementById('adminDashboard').classList.remove('hidden');
+                loadAdminData();
+            }
+        }
+
+        // Student dashboard functions
+        function loadStudentData() {
+            // Check if student is banned
+            const banEndTime = isUserBanned(currentUser.id);
+            if (banEndTime) {
+                document.getElementById('banNotice').classList.remove('hidden');
+                updateBanTimer(banEndTime);
+            } else {
+                document.getElementById('banNotice').classList.add('hidden');
+            }
+            
+            loadAvailableTests();
+            loadAvailablePapers();
+            loadStudentResults();
+        }
+
+        function updateBanTimer(banEndTime) {
+            const timer = setInterval(() => {
+                const timeRemaining = banEndTime - Date.now();
+                if (timeRemaining <= 0) {
+                    clearInterval(timer);
+                    document.getElementById('banNotice').classList.add('hidden');
+                    loadStudentData(); // Reload data
+                } else {
+                    const hours = Math.floor(timeRemaining / (1000 * 60 * 60));
+                    const minutes = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60));
+                    document.getElementById('banTimer').textContent = `${hours}h ${minutes}m`;
+                }
+            }, 1000);
+        }
+
+        function loadAvailableTests() {
+            const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+            const studentClass = currentUser.class;
+            const availableTests = mcqs.filter(mcq => mcq.class === studentClass);
+            
+            const container = document.getElementById('availableTests');
+            
+            if (availableTests.length === 0) {
+                container.innerHTML = '<p class="text-gray-600 dark:text-gray-400">No tests available for your class.</p>';
+                return;
+            }
+            
+            container.innerHTML = availableTests.map(test => `
+                <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-lg">${test.title}</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">${test.subject} - Class ${test.class}</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Duration: ${test.duration} minutes | Marks: ${test.totalMarks}</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Questions: ${test.questions.length}</p>
+                        </div>
+                        <button onclick="startTest('${test.id}')" class="bg-[#5D5CDE] hover:bg-[#4a4bc9] text-white px-4 py-2 rounded-lg text-sm transition-colors ${isUserBanned(currentUser.id) ? 'opacity-50 cursor-not-allowed' : ''}" ${isUserBanned(currentUser.id) ? 'disabled' : ''}>
+                            <i class="fas fa-play mr-2"></i>Start Test
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadAvailablePapers() {
+            const papers = JSON.parse(localStorage.getItem('mbose_papers') || '[]');
+            const studentClass = currentUser.class;
+            const availablePapers = papers.filter(paper => paper.class === studentClass);
+            
+            const container = document.getElementById('availablePapers');
+            
+            if (availablePapers.length === 0) {
+                container.innerHTML = '<p class="text-gray-600 dark:text-gray-400">No sample papers available for your class.</p>';
+                return;
+            }
+            
+            container.innerHTML = availablePapers.map(paper => `
+                <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h4 class="font-bold">${paper.title}</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">${paper.subject} - Class ${paper.class} (${paper.year})</p>
+                        </div>
+                        <button onclick="downloadPaper('${paper.id}')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-download mr-2"></i>Download
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadStudentResults() {
+            const results = JSON.parse(localStorage.getItem('mbose_results') || '[]');
+            const studentResults = results.filter(result => result.studentId === currentUser.id);
+            
+            const container = document.getElementById('testResults');
+            
+            if (studentResults.length === 0) {
+                container.innerHTML = '<p class="text-gray-600 dark:text-gray-400">No test results yet. Take some tests to see your performance!</p>';
+                return;
+            }
+            
+            container.innerHTML = studentResults.map(result => `
+                <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold">${result.testTitle}</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Score: ${result.score}/${result.totalMarks} (${((result.score/result.totalMarks)*100).toFixed(1)}%)</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Date: ${new Date(result.completedAt).toLocaleDateString()}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold ${result.score/result.totalMarks >= 0.6 ? 'text-green-600' : 'text-red-600'}">
+                                ${((result.score/result.totalMarks)*100).toFixed(1)}%
+                            </div>
+                            <button onclick="viewDetailedResult('${result.id}')" class="text-[#5D5CDE] hover:underline text-sm">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Teacher dashboard functions
+        function loadTeacherData() {
+            loadTeacherMCQs();
+            loadTeacherPapers();
+            loadTeacherAnalytics();
+        }
+
+        function loadTeacherMCQs() {
+            const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+            const teacherMCQs = mcqs.filter(mcq => mcq.createdBy === currentUser.id);
+            
+            const container = document.getElementById('teacherMCQs');
+            
+            if (teacherMCQs.length === 0) {
+                container.innerHTML = '<p class="text-gray-600 dark:text-gray-400">No MCQ tests created yet. <button onclick="showCreateMCQ()" class="text-[#5D5CDE] hover:underline">Create your first test</button></p>';
+                return;
+            }
+            
+            container.innerHTML = teacherMCQs.map(mcq => `
+                <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h4 class="font-bold">${mcq.title}</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">${mcq.subject} - Class ${mcq.class}</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">${mcq.questions.length} questions | ${mcq.duration} minutes</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="editMCQ('${mcq.id}')" class="text-blue-600 hover:text-blue-800 text-sm">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteMCQ('${mcq.id}')" class="text-red-600 hover:text-red-800 text-sm">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadTeacherPapers() {
+            const papers = JSON.parse(localStorage.getItem('mbose_papers') || '[]');
+            const teacherPapers = papers.filter(paper => paper.uploadedBy === currentUser.id);
+            
+            const container = document.getElementById('teacherPapers');
+            
+            if (teacherPapers.length === 0) {
+                container.innerHTML = '<p class="text-gray-600 dark:text-gray-400">No papers uploaded yet. <button onclick="showUploadPaper()" class="text-[#5D5CDE] hover:underline">Upload your first paper</button></p>';
+                return;
+            }
+            
+            container.innerHTML = teacherPapers.map(paper => `
+                <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h4 class="font-bold">${paper.title}</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">${paper.subject} - Class ${paper.class} (${paper.year})</p>
+                        </div>
+                        <button onclick="deletePaper('${paper.id}')" class="text-red-600 hover:text-red-800 text-sm">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadTeacherAnalytics() {
+            const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+            const results = JSON.parse(localStorage.getItem('mbose_results') || '[]');
+            
+            const teacherMCQs = mcqs.filter(mcq => mcq.createdBy === currentUser.id);
+            const teacherResults = results.filter(result => 
+                teacherMCQs.some(mcq => mcq.id === result.testId)
+            );
+            
+            document.getElementById('totalTests').textContent = teacherMCQs.length;
+            document.getElementById('totalAttempts').textContent = teacherResults.length;
+            
+            if (teacherResults.length > 0) {
+                const avgScore = teacherResults.reduce((sum, result) => 
+                    sum + (result.score / result.totalMarks), 0) / teacherResults.length * 100;
+                document.getElementById('avgScore').textContent = avgScore.toFixed(1) + '%';
+            } else {
+                document.getElementById('avgScore').textContent = '0%';
+            }
+        }
+
+        // Admin dashboard functions
+        function loadAdminData() {
+            loadUserList();
+            loadSystemStats();
+            loadAllContent();
+            loadSystemLogs();
+        }
+
+        function loadUserList() {
+            const users = JSON.parse(localStorage.getItem('mbose_users') || '[]');
+            const bannedUsers = JSON.parse(localStorage.getItem('mbose_banned_users') || '{}');
+            
+            const container = document.getElementById('userList');
+            
+            container.innerHTML = users.map(user => `
+                <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-3">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold">${user.name}</h4>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">${user.email}</p>
+                            <span class="text-xs px-2 py-1 rounded ${user.role === 'admin' ? 'bg-red-100 text-red-800' : user.role === 'teacher' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}">${user.role}</span>
+                            ${bannedUsers[user.id] ? '<span class="text-xs px-2 py-1 rounded bg-red-100 text-red-800 ml-2">BANNED</span>' : ''}
+                        </div>
+                        <div class="flex space-x-2">
+                            ${bannedUsers[user.id] ? 
+                                `<button onclick="unbanUser('${user.id}')" class="text-green-600 hover:text-green-800 text-sm">Unban</button>` :
+                                `<button onclick="banUserAdmin('${user.id}')" class="text-red-600 hover:text-red-800 text-sm">Ban</button>`
+                            }
+                            <button onclick="deleteUser('${user.id}')" class="text-red-600 hover:text-red-800 text-sm">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadSystemStats() {
+            const users = JSON.parse(localStorage.getItem('mbose_users') || '[]');
+            const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+            const results = JSON.parse(localStorage.getItem('mbose_results') || '[]');
+            const bannedUsers = JSON.parse(localStorage.getItem('mbose_banned_users') || '{}');
+            
+            document.getElementById('totalUsers').textContent = users.length;
+            document.getElementById('adminTotalTests').textContent = mcqs.length;
+            document.getElementById('adminTotalAttempts').textContent = results.length;
+            document.getElementById('bannedUsers').textContent = Object.keys(bannedUsers).length;
+        }
+
+        function loadAllContent() {
+            const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+            const papers = JSON.parse(localStorage.getItem('mbose_papers') || '[]');
+            
+            // Load all MCQs
+            const mcqContainer = document.getElementById('allMCQs');
+            if (mcqs.length === 0) {
+                mcqContainer.innerHTML = '<p class="text-gray-600 dark:text-gray-400">No tests available</p>';
+            } else {
+                mcqContainer.innerHTML = mcqs.map(mcq => `
+                    <div class="flex justify-between items-center p-2 border border-gray-200 dark:border-gray-600 rounded">
+                        <div>
+                            <span class="font-medium">${mcq.title}</span>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">- Class ${mcq.class}</span>
+                        </div>
+                        <button onclick="deleteMCQAdmin('${mcq.id}')" class="text-red-600 hover:text-red-800 text-sm">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+            
+            // Load all papers
+            const paperContainer = document.getElementById('allPapers');
+            if (papers.length === 0) {
+                paperContainer.innerHTML = '<p class="text-gray-600 dark:text-gray-400">No papers available</p>';
+            } else {
+                paperContainer.innerHTML = papers.map(paper => `
+                    <div class="flex justify-between items-center p-2 border border-gray-200 dark:border-gray-600 rounded">
+                        <div>
+                            <span class="font-medium">${paper.title}</span>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">- Class ${paper.class}</span>
+                        </div>
+                        <button onclick="deletePaperAdmin('${paper.id}')" class="text-red-600 hover:text-red-800 text-sm">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function loadSystemLogs() {
+            const logs = JSON.parse(localStorage.getItem('mbose_logs') || '[]');
+            const container = document.getElementById('systemLogs');
+            
+            if (logs.length === 0) {
+                container.innerHTML = '<p class="text-gray-600 dark:text-gray-400">No recent activity</p>';
+                return;
+            }
+            
+            const recentLogs = logs.slice(-10).reverse(); // Show last 10 logs
+            container.innerHTML = recentLogs.map(log => `
+                <div class="border-l-4 border-blue-500 pl-3 py-2">
+                    <p class="text-sm">${log.message}</p>
+                    <p class="text-xs text-gray-500">${new Date(log.timestamp).toLocaleString()}</p>
+                </div>
+            `).join('');
+        }
+
+        // MCQ Creation functions
+        function showCreateMCQ() {
+            document.getElementById('createMCQModal').classList.remove('hidden');
+            questionCount = 0;
+            document.getElementById('questionsContainer').innerHTML = '';
+            addQuestion(); // Add first question
+        }
+
+        function closeCreateMCQ() {
+            document.getElementById('createMCQModal').classList.add('hidden');
+            document.getElementById('createMCQForm').reset();
+        }
+
+        function addQuestion() {
+            questionCount++;
+            const questionHtml = `
+                <div class="question-item border border-gray-200 dark:border-gray-600 rounded-lg p-4" data-question="${questionCount}">
+                    <div class="flex justify-between items-center mb-3">
+                        <h5 class="font-bold">Question ${questionCount}</h5>
+                        <button type="button" onclick="removeQuestion(${questionCount})" class="text-red-600 hover:text-red-800">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Question Text</label>
+                            <textarea name="question_${questionCount}" required class="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" rows="2" placeholder="Enter your question..."></textarea>
+                        </div>
+                        
+                        <div class="grid md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Option A</label>
+                                <input type="text" name="option_a_${questionCount}" required class="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Option A">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Option B</label>
+                                <input type="text" name="option_b_${questionCount}" required class="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Option B">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Option C</label>
+                                <input type="text" name="option_c_${questionCount}" required class="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Option C">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Option D</label>
+                                <input type="text" name="option_d_${questionCount}" required class="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" placeholder="Option D">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Correct Answer</label>
+                            <select name="correct_${questionCount}" required class="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700">
+                                <option value="">Select correct answer</option>
+                                <option value="A">Option A</option>
+                                <option value="B">Option B</option>
+                                <option value="C">Option C</option>
+                                <option value="D">Option D</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Explanation (Optional)</label>
+                            <textarea name="explanation_${questionCount}" class="w-full px-3 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700" rows="2" placeholder="Explain why this is the correct answer..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('questionsContainer').insertAdjacentHTML('beforeend', questionHtml);
+        }
+
+        function removeQuestion(questionNum) {
+            const questionItem = document.querySelector(`[data-question="${questionNum}"]`);
+            if (questionItem) {
+                questionItem.remove();
+            }
+        }
+
+        function handleCreateMCQ(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const questions = [];
+            
+            // Collect all questions
+            const questionItems = document.querySelectorAll('.question-item');
+            questionItems.forEach((item, index) => {
+                const questionNum = item.getAttribute('data-question');
+                const question = {
+                    id: 'q_' + questionNum,
+                    text: formData.get(`question_${questionNum}`),
+                    options: {
+                        A: formData.get(`option_a_${questionNum}`),
+                        B: formData.get(`option_b_${questionNum}`),
+                        C: formData.get(`option_c_${questionNum}`),
+                        D: formData.get(`option_d_${questionNum}`)
+                    },
+                    correctAnswer: formData.get(`correct_${questionNum}`),
+                    explanation: formData.get(`explanation_${questionNum}`) || ''
+                };
+                questions.push(question);
+            });
+            
+            if (questions.length === 0) {
+                showAlert('Please add at least one question!', 'error');
+                return;
+            }
+            
+            const mcqData = {
+                id: 'mcq_' + Date.now(),
+                title: formData.get('mcqTitle'),
+                subject: formData.get('mcqSubject'),
+                class: formData.get('mcqClass'),
+                duration: parseInt(formData.get('mcqDuration')),
+                totalMarks: parseInt(formData.get('mcqMarks')),
+                instructions: formData.get('mcqInstructions'),
+                questions: questions,
+                createdBy: currentUser.id,
+                createdAt: new Date().toISOString()
+            };
+            
+            // Save to localStorage
+            const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+            mcqs.push(mcqData);
+            localStorage.setItem('mbose_mcqs', JSON.stringify(mcqs));
+            
+            // Log activity
+            logActivity(`New MCQ test "${mcqData.title}" created by ${currentUser.name}`);
+            
+            closeCreateMCQ();
+            showAlert('MCQ test created successfully!', 'success');
+            
+            if (currentUser.role === 'teacher') {
+                loadTeacherData();
+            } else if (currentUser.role === 'admin') {
+                loadAdminData();
+            }
+        }
+
+        // Paper Upload functions
+        function showUploadPaper() {
+            document.getElementById('uploadPaperModal').classList.remove('hidden');
+        }
+
+        function closeUploadPaper() {
+            document.getElementById('uploadPaperModal').classList.add('hidden');
+            document.getElementById('uploadPaperForm').reset();
+            document.getElementById('selectedFile').classList.add('hidden');
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                document.getElementById('selectedFile').classList.remove('hidden');
+                document.getElementById('fileName').textContent = file.name;
+            }
+        }
+
+        function handleUploadPaper(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const file = document.getElementById('paperFile').files[0];
+            
+            if (!file) {
+                showAlert('Please select a file to upload!', 'error');
+                return;
+            }
+            
+            // Simulate file upload (in real app, this would upload to server)
+            const paperData = {
+                id: 'paper_' + Date.now(),
+                title: formData.get('paperTitle'),
+                subject: formData.get('paperSubject'),
+                class: formData.get('paperClass'),
+                year: parseInt(formData.get('paperYear')),
+                fileName: file.name,
+                fileSize: file.size,
+                fileType: file.type,
+                uploadedBy: currentUser.id,
+                uploadedAt: new Date().toISOString()
+            };
+            
+            // Save to localStorage
+            const papers = JSON.parse(localStorage.getItem('mbose_papers') || '[]');
+            papers.push(paperData);
+            localStorage.setItem('mbose_papers', JSON.stringify(papers));
+            
+            // Log activity
+            logActivity(`New sample paper "${paperData.title}" uploaded by ${currentUser.name}`);
+            
+            closeUploadPaper();
+            showAlert('Sample paper uploaded successfully!', 'success');
+            
+            if (currentUser.role === 'teacher') {
+                loadTeacherData();
+            } else if (currentUser.role === 'admin') {
+                loadAdminData();
+            }
+        }
+
+        // Test functions
+        function startTest(testId) {
+            if (isUserBanned(currentUser.id)) {
+                showAlert('You are banned and cannot take tests.', 'error');
+                return;
+            }
+            
+            const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+            currentTest = mcqs.find(mcq => mcq.id === testId);
+            
+            if (!currentTest) {
+                showAlert('Test not found!', 'error');
+                return;
+            }
+            
+            // Reset test state
+            currentQuestion = 0;
+            userAnswers = {};
+            antiCheatViolations = 0;
+            isInTestMode = true;
+            testStartTime = Date.now();
+            
+            // Show test interface
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('testInterface').classList.remove('hidden');
+            document.getElementById('testInterface').classList.add('test-mode');
+            
+            // Load test data
+            document.getElementById('testTitle').textContent = currentTest.title;
+            document.getElementById('testInfo').textContent = `${currentTest.subject} - Class ${currentTest.class} | ${currentTest.questions.length} Questions | ${currentTest.totalMarks} Marks`;
+            
+            // Start timer
+            startTestTimer();
+            
+            // Load questions
+            loadQuestion();
+            createQuestionNavigation();
+            
+            // Log activity
+            logActivity(`${currentUser.name} started test "${currentTest.title}"`);
+        }
+
+        function startTestTimer() {
+            const duration = currentTest.duration * 60 * 1000; // Convert to milliseconds
+            const endTime = testStartTime + duration;
+            
+            testTimer = setInterval(() => {
+                const timeLeft = endTime - Date.now();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(testTimer);
+                    submitTest();
+                    return;
+                }
+                
+                const minutes = Math.floor(timeLeft / (1000 * 60));
+                const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+                
+                document.getElementById('timeRemaining').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Warning when 5 minutes left
+                if (timeLeft <= 5 * 60 * 1000) {
+                    document.getElementById('timeRemaining').className = 'text-2xl font-bold text-red-600 animate-pulse';
+                }
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            const question = currentTest.questions[currentQuestion];
+            const questionContainer = document.getElementById('questionContainer');
+            
+            questionContainer.innerHTML = `
+                <div class="mb-4">
+                    <h3 class="text-lg font-bold mb-2">Question ${currentQuestion + 1} of ${currentTest.questions.length}</h3>
+                    <p class="text-gray-700 dark:text-gray-300 mb-4">${question.text}</p>
+                </div>
+                
+                <div class="space-y-3">
+                    ${Object.entries(question.options).map(([key, value]) => `
+                        <label class="flex items-center p-3 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 cursor-pointer transition-colors">
+                            <input type="radio" name="answer" value="${key}" class="mr-3 w-4 h-4" ${userAnswers[question.id] === key ? 'checked' : ''}>
+                            <span class="font-medium mr-2">${key}.</span>
+                            <span>${value}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            `;
+            
+            // Add event listeners for answer selection
+            const radioButtons = questionContainer.querySelectorAll('input[type="radio"]');
+            radioButtons.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    userAnswers[question.id] = this.value;
+                    updateQuestionNavigation();
+                });
+            });
+            
+            // Update navigation buttons
+            document.getElementById('prevQuestion').disabled = currentQuestion === 0;
+            document.getElementById('nextQuestion').disabled = currentQuestion === currentTest.questions.length - 1;
+            
+            if (currentQuestion === 0) {
+                document.getElementById('prevQuestion').classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                document.getElementById('prevQuestion').classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+            
+            if (currentQuestion === currentTest.questions.length - 1) {
+                document.getElementById('nextQuestion').classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                document.getElementById('nextQuestion').classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function createQuestionNavigation() {
+            const navContainer = document.getElementById('questionNav');
+            navContainer.innerHTML = currentTest.questions.map((_, index) => `
+                <button onclick="goToQuestion(${index})" 
+                        class="w-10 h-10 rounded-lg font-bold transition-colors question-nav-btn" 
+                        data-question="${index}">
+                    ${index + 1}
+                </button>
+            `).join('');
+            
+            updateQuestionNavigation();
+        }
+
+        function updateQuestionNavigation() {
+            const buttons = document.querySelectorAll('.question-nav-btn');
+            buttons.forEach((btn, index) => {
+                const questionId = currentTest.questions[index].id;
+                const isAnswered = userAnswers.hasOwnProperty(questionId);
+                const isCurrent = index === currentQuestion;
+                
+                btn.className = 'w-10 h-10 rounded-lg font-bold transition-colors question-nav-btn ';
+                
+                if (isCurrent) {
+                    btn.className += 'bg-[#5D5CDE] text-white';
+                } else if (isAnswered) {
+                    btn.className += 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100';
+                } else {
+                    btn.className += 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-gray-600';
+                }
+            });
+        }
+
+        function goToQuestion(questionIndex) {
+            currentQuestion = questionIndex;
+            loadQuestion();
+            updateQuestionNavigation();
+        }
+
+        function previousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+                updateQuestionNavigation();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < currentTest.questions.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+                updateQuestionNavigation();
+            }
+        }
+
+        function submitTest() {
+            showConfirm('Are you sure you want to submit the test? You cannot change your answers after submission.', function(confirmed) {
+                if (confirmed) {
+                    endTest();
+                }
+            });
+        }
+
+        function endTest() {
+            // Clear timer
+            if (testTimer) {
+                clearInterval(testTimer);
+            }
+            
+            // Calculate score
+            let score = 0;
+            const totalQuestions = currentTest.questions.length;
+            const marksPerQuestion = currentTest.totalMarks / totalQuestions;
+            
+            currentTest.questions.forEach(question => {
+                if (userAnswers[question.id] === question.correctAnswer) {
+                    score += marksPerQuestion;
+                }
+            });
+            
+            // Save result
+            const result = {
+                id: 'result_' + Date.now(),
+                testId: currentTest.id,
+                testTitle: currentTest.title,
+                studentId: currentUser.id,
+                studentName: currentUser.name,
+                score: Math.round(score * 100) / 100,
+                totalMarks: currentTest.totalMarks,
+                answers: userAnswers,
+                completedAt: new Date().toISOString(),
+                timeTaken: Date.now() - testStartTime
+            };
+            
+            const results = JSON.parse(localStorage.getItem('mbose_results') || '[]');
+            results.push(result);
+            localStorage.setItem('mbose_results', JSON.stringify(results));
+            
+            // Log activity
+            logActivity(`${currentUser.name} completed test "${currentTest.title}" with score ${score}/${currentTest.totalMarks}`);
+            
+            // Reset test mode
+            isInTestMode = false;
+            document.getElementById('testInterface').classList.remove('test-mode');
+            
+            // Show results
+            showTestResults(result);
+        }
+
+        function showTestResults(result) {
+            document.getElementById('testInterface').classList.add('hidden');
+            document.getElementById('resultsInterface').classList.remove('hidden');
+            
+            const percentage = (result.score / result.totalMarks) * 100;
+            document.getElementById('scoreDisplay').innerHTML = `
+                Score: ${result.score}/${result.totalMarks} (${percentage.toFixed(1)}%)
+            `;
+            
+            // Show detailed results
+            const detailedContainer = document.getElementById('detailedResults');
+            let detailedHtml = '<h3 class="text-xl font-bold mb-4">Question-wise Analysis</h3>';
+            
+            currentTest.questions.forEach((question, index) => {
+                const userAnswer = result.answers[question.id];
+                const isCorrect = userAnswer === question.correctAnswer;
+                
+                detailedHtml += `
+                    <div class="border border-gray-200 dark:border-gray-600 rounded-lg p-4 mb-4">
+                        <div class="flex items-start justify-between mb-2">
+                            <h4 class="font-bold">Question ${index + 1}</h4>
+                            <span class="px-2 py-1 rounded text-sm ${isCorrect ? 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100' : 'bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100'}">
+                                ${isCorrect ? 'Correct' : 'Wrong'}
+                            </span>
+                        </div>
+                        
+                        <p class="text-gray-700 dark:text-gray-300 mb-3">${question.text}</p>
+                        
+                        <div class="grid md:grid-cols-2 gap-2 mb-3">
+                            ${Object.entries(question.options).map(([key, value]) => `
+                                <div class="flex items-center p-2 rounded ${
+                                    key === question.correctAnswer ? 'bg-green-50 dark:bg-green-900 border-green-500' :
+                                    key === userAnswer && key !== question.correctAnswer ? 'bg-red-50 dark:bg-red-900 border-red-500' :
+                                    'bg-gray-50 dark:bg-gray-700'
+                                } border">
+                                    <span class="font-medium mr-2">${key}.</span>
+                                    <span>${value}</span>
+                                    ${key === question.correctAnswer ? '<i class="fas fa-check text-green-600 ml-2"></i>' : ''}
+                                    ${key === userAnswer && key !== question.correctAnswer ? '<i class="fas fa-times text-red-600 ml-2"></i>' : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="text-sm text-gray-600 dark:text-gray-400">
+                            <strong>Your Answer:</strong> ${userAnswer || 'Not answered'}<br>
+                            <strong>Correct Answer:</strong> ${question.correctAnswer}
+                            ${question.explanation ? `<br><strong>Explanation:</strong> ${question.explanation}` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            detailedContainer.innerHTML = detailedHtml;
+        }
+
+        function returnToDashboard() {
+            document.getElementById('resultsInterface').classList.add('hidden');
+            showDashboard();
+        }
+
+        // Utility functions
+        function downloadPaper(paperId) {
+            const papers = JSON.parse(localStorage.getItem('mbose_papers') || '[]');
+            const paper = papers.find(p => p.id === paperId);
+            
+            if (paper) {
+                // In a real app, this would download the actual file
+                showAlert(`Downloading ${paper.fileName}...`, 'success');
+                
+                // Log activity
+                logActivity(`${currentUser.name} downloaded paper "${paper.title}"`);
+            }
+        }
+
+        function viewDetailedResult(resultId) {
+            const results = JSON.parse(localStorage.getItem('mbose_results') || '[]');
+            const result = results.find(r => r.id === resultId);
+            
+            if (result) {
+                // Find the test
+                const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+                currentTest = mcqs.find(mcq => mcq.id === result.testId);
+                
+                if (currentTest) {
+                    showTestResults(result);
+                }
+            }
+        }
+
+        function deleteMCQ(mcqId) {
+            showConfirm('Are you sure you want to delete this MCQ test?', function(confirmed) {
+                if (confirmed) {
+                    const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+                    const updatedMCQs = mcqs.filter(mcq => mcq.id !== mcqId);
+                    localStorage.setItem('mbose_mcqs', JSON.stringify(updatedMCQs));
+                    
+                    showAlert('MCQ test deleted successfully!', 'success');
+                    loadTeacherData();
+                }
+            });
+        }
+
+        function deletePaper(paperId) {
+            showConfirm('Are you sure you want to delete this paper?', function(confirmed) {
+                if (confirmed) {
+                    const papers = JSON.parse(localStorage.getItem('mbose_papers') || '[]');
+                    const updatedPapers = papers.filter(paper => paper.id !== paperId);
+                    localStorage.setItem('mbose_papers', JSON.stringify(updatedPapers));
+                    
+                    showAlert('Paper deleted successfully!', 'success');
+                    loadTeacherData();
+                }
+            });
+        }
+
+        // Admin functions
+        function banUserAdmin(userId) {
+            showConfirm('Are you sure you want to ban this user for 24 hours?', function(confirmed) {
+                if (confirmed) {
+                    const bannedUsers = JSON.parse(localStorage.getItem('mbose_banned_users') || '{}');
+                    const banEndTime = Date.now() + (24 * 60 * 60 * 1000);
+                    bannedUsers[userId] = banEndTime;
+                    localStorage.setItem('mbose_banned_users', JSON.stringify(bannedUsers));
+                    
+                    showAlert('User banned for 24 hours!', 'success');
+                    loadAdminData();
+                }
+            });
+        }
+
+        function unbanUser(userId) {
+            const bannedUsers = JSON.parse(localStorage.getItem('mbose_banned_users') || '{}');
+            delete bannedUsers[userId];
+            localStorage.setItem('mbose_banned_users', JSON.stringify(bannedUsers));
+            
+            showAlert('User unbanned successfully!', 'success');
+            loadAdminData();
+        }
+
+        function deleteUser(userId) {
+            if (userId === currentUser.id) {
+                showAlert('You cannot delete your own account!', 'error');
+                return;
+            }
+            
+            showConfirm('Are you sure you want to delete this user? This action cannot be undone.', function(confirmed) {
+                if (confirmed) {
+                    const users = JSON.parse(localStorage.getItem('mbose_users') || '[]');
+                    const updatedUsers = users.filter(user => user.id !== userId);
+                    localStorage.setItem('mbose_users', JSON.stringify(updatedUsers));
+                    
+                    showAlert('User deleted successfully!', 'success');
+                    loadAdminData();
+                }
+            });
+        }
+
+        function deleteMCQAdmin(mcqId) {
+            showConfirm('Are you sure you want to delete this MCQ test?', function(confirmed) {
+                if (confirmed) {
+                    const mcqs = JSON.parse(localStorage.getItem('mbose_mcqs') || '[]');
+                    const updatedMCQs = mcqs.filter(mcq => mcq.id !== mcqId);
+                    localStorage.setItem('mbose_mcqs', JSON.stringify(updatedMCQs));
+                    
+                    showAlert('MCQ test deleted successfully!', 'success');
+                    loadAdminData();
+                }
+            });
+        }
+
+        function deletePaperAdmin(paperId) {
+            showConfirm('Are you sure you want to delete this paper?', function(confirmed) {
+                if (confirmed) {
+                    const papers = JSON.parse(localStorage.getItem('mbose_papers') || '[]');
+                    const updatedPapers = papers.filter(paper => paper.id !== paperId);
+                    localStorage.setItem('mbose_papers', JSON.stringify(updatedPapers));
+                    
+                    showAlert('Paper deleted successfully!', 'success');
+                    loadAdminData();
+                }
+            });
+        }
+
+        // Modal functions
+        function showAlert(message, type = 'info') {
+            const modal = document.getElementById('alertModal');
+            const icon = document.getElementById('alertIcon');
+            const title = document.getElementById('alertTitle');
+            const messageEl = document.getElementById('alertMessage');
+            
+            // Set icon and title based on type
+            switch(type) {
+                case 'success':
+                    icon.className = 'fas fa-check-circle text-2xl text-green-500 mr-3';
+                    title.textContent = 'Success';
+                    break;
+                case 'error':
+                    icon.className = 'fas fa-exclamation-circle text-2xl text-red-500 mr-3';
+                    title.textContent = 'Error';
+                    break;
+                case 'warning':
+                    icon.className = 'fas fa-exclamation-triangle text-2xl text-yellow-500 mr-3';
+                    title.textContent = 'Warning';
+                    break;
+                default:
+                    icon.className = 'fas fa-info-circle text-2xl text-blue-500 mr-3';
+                    title.textContent = 'Information';
+            }
+            
+            messageEl.textContent = message;
+            modal.classList.remove('hidden');
+        }
+
+        function closeAlert() {
+            document.getElementById('alertModal').classList.add('hidden');
+        }
+
+        let confirmCallback = null;
+
+        function showConfirm(message, callback) {
+            confirmCallback = callback;
+            document.getElementById('confirmMessage').textContent = message;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirm(result) {
+            document.getElementById('confirmModal').classList.add('hidden');
+            if (confirmCallback) {
+                confirmCallback(result);
+                confirmCallback = null;
+            }
+        }
+
+        // Logging function
+        function logActivity(message) {
+            const logs = JSON.parse(localStorage.getItem('mbose_logs') || '[]');
+            logs.push({
+                message: message,
+                timestamp: new Date().toISOString(),
+                userId: currentUser ? currentUser.id : null
+            });
+            
+            // Keep only last 100 logs
+            if (logs.length > 100) {
+                logs.splice(0, logs.length - 100);
+            }
+            
+            localStorage.setItem('mbose_logs', JSON.stringify(logs));
+        }
+
+        // Edit MCQ function (placeholder)
+        function editMCQ(mcqId) {
+            showAlert('Edit functionality will be available in the next update!', 'info');
+        }
+    </script>
+</body>
+</html>
